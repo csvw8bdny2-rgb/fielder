@@ -439,6 +439,8 @@ async function initDatabase() {
   try { await db.exec("ALTER TABLE companies ADD COLUMN floors TEXT DEFAULT '[\"B2\", \"B1\", \"1F\", \"2F\", \"3F\", \"4F\", \"5F\", \"6F\", \"7F\", \"8F\"]';"); } catch (e) {}
   try { await db.exec("ALTER TABLE companies ADD COLUMN buildings_config TEXT;"); } catch (e) {}
   try { await db.exec("ALTER TABLE users ADD COLUMN work_status TEXT DEFAULT 'WORKING';"); } catch (e) {}
+  try { await db.exec("ALTER TABLE users ADD COLUMN position_id TEXT;"); } catch (e) {}
+  try { await db.exec("ALTER TABLE users ADD COLUMN position_name TEXT;"); } catch (e) {}
   try { await db.exec("ALTER TABLE tickets ADD COLUMN cs_memo TEXT;"); } catch (e) {}
   try { await db.exec("ALTER TABLE tickets ADD COLUMN cs_updated_at TEXT;"); } catch (e) {}
   try { await db.exec("ALTER TABLE tickets ADD COLUMN cs_agent_name TEXT;"); } catch (e) {}
@@ -691,8 +693,6 @@ async function initDatabase() {
   try { await db.exec("ALTER TABLE inspection_logs ADD COLUMN is_confirmed INTEGER DEFAULT 0;"); } catch (e) {}
   try { await db.exec("ALTER TABLE inspection_logs ADD COLUMN confirmed_at DATETIME;"); } catch (e) {}
   try { await db.exec("ALTER TABLE inspection_logs ADD COLUMN confirmed_by TEXT;"); } catch (e) {}
-  try { await db.exec("ALTER TABLE users ADD COLUMN position_id TEXT;"); } catch (e) {}
-  try { await db.exec("ALTER TABLE users ADD COLUMN position_name TEXT;"); } catch (e) {}
 
   if (process.env.SEED_DEMO !== 'false') {
     await seedData();
