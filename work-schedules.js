@@ -1,4 +1,4 @@
-const { db } = require('./db.js');
+const { db } = require('./database.js');
 
 const SHIFT_TYPES = new Set(['DAY', 'NIGHT', 'OTHER', 'OFF', 'LEAVE']);
 const WORK_TYPES = new Set(['DAY', 'NIGHT', 'OTHER']);
@@ -8,23 +8,26 @@ const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 // Add the new table after the existing database schema and migrations are ready.
 async function initWorkSchedules() {
-  await db.exec(`
-    CREATE TABLE IF NOT EXISTS work_schedules (
-      company_id TEXT NOT NULL,
-      user_id TEXT NOT NULL,
-      work_date TEXT NOT NULL,
-      shift_type TEXT NOT NULL CHECK (shift_type IN ('DAY', 'NIGHT', 'OTHER', 'OFF', 'LEAVE')),
-      start_time TEXT,
-      end_time TEXT,
-      location TEXT NOT NULL DEFAULT '',
-      notes TEXT NOT NULL DEFAULT '',
-      updated_at TEXT NOT NULL,
-      PRIMARY KEY (company_id, user_id, work_date),
-      FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE CASCADE,
-      FOREIGN KEY (user_id) REFERENCES users(id)
-    );
-  `);
-  await db.exec('CREATE INDEX IF NOT EXISTS idx_work_schedules_company_date ON work_schedules(company_id, work_date)');
+  await db.transaction(async tx => {
+    if (db.isPg) await tx.prepare('SELECT pg_advisory_xact_lock(?)').get(93152841);
+    await tx.exec(`
+      CREATE TABLE IF NOT EXISTS work_schedules (
+        company_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        work_date TEXT NOT NULL,
+        shift_type TEXT NOT NULL CHECK (shift_type IN ('DAY', 'NIGHT', 'OTHER', 'OFF', 'LEAVE')),
+        start_time TEXT,
+        end_time TEXT,
+        location TEXT NOT NULL DEFAULT '',
+        notes TEXT NOT NULL DEFAULT '',
+        updated_at TEXT NOT NULL,
+        PRIMARY KEY (company_id, user_id, work_date),
+        FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE CASCADE,
+        FOREIGN KEY (user_id) REFERENCES users(id)
+      );
+    `);
+    await tx.exec('CREATE INDEX IF NOT EXISTS idx_work_schedules_company_date ON work_schedules(company_id, work_date)');
+  });
 }
 
 function isValidDate(value) {
