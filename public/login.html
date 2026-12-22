@@ -3,15 +3,16 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>로그인 - Fieldon 종합 관제 센터</title>
+  <title>로그인 - Fielder 종합 관제 센터</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link id="pwa-manifest-link" rel="manifest" href="/manifest.json">
-  <meta name="theme-color" content="#002B41">
+  <meta name="theme-color" content="#082D48">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="Fieldon 현장앱">
+  <meta name="apple-mobile-web-app-title" content="Fielder 현장앱">
   <link rel="apple-touch-icon" href="/icon-192.svg">
   <link rel="stylesheet" href="/assets/app.css">
+  <link rel="stylesheet" href="/assets/fielder-theme.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
   <style>
     html, body {
@@ -46,7 +47,7 @@
     }
   </style>
 </head>
-<body class="min-h-screen bg-white text-[#1E1F21] antialiased">
+<body class="fielder-signin min-h-screen bg-white text-[#1E1F21] antialiased">
 
   <div class="min-h-screen flex flex-col lg:grid lg:grid-cols-12">
 
@@ -54,7 +55,7 @@
     <header class="lg:hidden w-full bg-[#002B41] text-white px-4 py-3.5 flex items-center justify-between gap-2 shrink-0">
       <div class="flex items-center space-x-2.5 min-w-0">
         <a href="/" class="shrink-0 flex items-center">
-          <img src="/assets/brand/fieldon-horizontal-dark.svg" alt="Fieldon" class="h-7 w-auto">
+          <img src="/assets/brand/fieldon-horizontal-dark.svg" alt="Fielder" class="h-7 w-auto">
         </a>
         <span id="mobile-header-company" class="text-xs text-[#B8D9E8] font-medium truncate">스마트 시설·현장 통합 관제</span>
       </div>
@@ -67,17 +68,17 @@
     <aside class="hidden lg:flex lg:col-span-5 brand-grid-bg text-white p-10 xl:p-12 flex-col justify-between relative overflow-hidden">
       <div class="relative z-10">
         <a href="/" class="inline-flex items-center">
-          <img src="/assets/brand/fieldon-horizontal-dark.svg" alt="Fieldon" class="h-9 w-auto">
+          <img src="/assets/brand/fieldon-horizontal-dark.svg" alt="Fielder" class="h-9 w-auto">
         </a>
       </div>
 
       <div class="relative z-10 space-y-8 my-auto py-8">
         <div class="space-y-3">
           <h2 class="text-3xl xl:text-[34px] font-extrabold leading-snug tracking-tight text-white">
-            현장의 모든 운영을<br>실시간으로 연결합니다
+            현장의 모든 운영을<br>연결합니다
           </h2>
           <p class="text-sm text-[#B8D9E8] font-medium leading-relaxed">
-            클라우드 기반 스마트 시설·현장 통합 관제 플랫폼
+            시설·현장 통합 관제 플랫폼
           </p>
         </div>
 
@@ -116,7 +117,7 @@
         <button type="button" onclick="openProcessModal()" class="px-3.5 py-1.5 rounded-full bg-[#001F30] border border-[#004D73] text-white font-semibold hover:border-[#13B5EA] transition">
           전체 진행 프로세스 보기
         </button>
-        <span>© Fieldon. All rights reserved.</span>
+        <span>© Fielder. All rights reserved.</span>
       </div>
     </aside>
 
@@ -125,9 +126,6 @@
       <div class="w-full max-w-[400px] space-y-5">
 
         <div class="space-y-2">
-          <span class="inline-block px-2.5 py-1 rounded-full bg-[#F0F7FA] border border-[#C5E4F0] text-[#005B82] text-[11px] font-bold">
-            시설·현장 관리의 새로운 기준
-          </span>
           <h1 class="text-2xl sm:text-[26px] font-bold text-[#002B41] tracking-tight">로그인</h1>
         </div>
 
@@ -148,11 +146,11 @@
         </div>
 
         <!-- 역할 전환 세그먼트 탭 -->
-        <div class="grid grid-cols-2 p-1 rounded-xl bg-[#F3F4F6] border border-[#E5E7EB]" role="tablist">
-          <button type="button" id="tab-role-admin" onclick="setLoginRoleTab('admin')" class="py-2 rounded-lg text-xs font-bold bg-white text-[#002B41] shadow-xs transition">
+        <div class="fielder-role-tabs grid grid-cols-2 p-1 rounded-xl bg-[#F3F4F6] border border-[#E5E7EB]" role="tablist" aria-label="로그인 유형">
+          <button type="button" id="tab-role-admin" role="tab" aria-selected="true" onclick="setLoginRoleTab('admin')" class="py-2 rounded-lg text-xs font-bold bg-white text-[#002B41] shadow-xs transition">
             관리자
           </button>
-          <button type="button" id="tab-role-worker" onclick="setLoginRoleTab('worker')" class="py-2 rounded-lg text-xs font-semibold text-[#6B7280] hover:text-[#1E1F21] transition">
+          <button type="button" id="tab-role-worker" role="tab" aria-selected="false" onclick="setLoginRoleTab('worker')" class="py-2 rounded-lg text-xs font-semibold text-[#6B7280] hover:text-[#1E1F21] transition">
             현장 실무자
           </button>
         </div>
@@ -237,7 +235,7 @@
   <div id="process-modal" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 hidden backdrop-blur-xs">
     <div class="bg-white border border-[#E5E7EB] rounded-2xl max-w-2xl w-full p-6 space-y-5 shadow-xl relative max-h-[90vh] overflow-y-auto">
       <div class="flex justify-between items-center border-b border-[#E5E7EB] pb-3">
-        <h2 class="text-lg font-bold text-[#002B41]">Fieldon B2B 시설관리 운영 프로세스</h2>
+        <h2 class="text-lg font-bold text-[#002B41]">Fielder B2B 시설관리 운영 프로세스</h2>
         <button type="button" onclick="closeProcessModal()" class="text-[#4B5563] hover:text-[#002B41] font-bold text-lg px-2">✕</button>
       </div>
       <div class="space-y-3 text-sm text-[#4B5563]">
@@ -287,6 +285,8 @@
       const pwLbl = document.getElementById('login-pw-label');
       const pwInp = document.getElementById('login-password');
       const forgotBtn = document.getElementById('btn-forgot-pw');
+      tabAdm?.setAttribute('aria-selected', String(currentRoleTab === 'admin'));
+      tabWrk?.setAttribute('aria-selected', String(currentRoleTab === 'worker'));
 
       if (currentRoleTab === 'worker') {
         if (tabWrk) tabWrk.className = 'py-2 rounded-lg text-xs font-bold bg-white text-[#002B41] shadow-xs transition';

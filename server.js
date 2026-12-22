@@ -4,7 +4,8 @@ const path = require('node:path');
 const url = require('node:url');
 const crypto = require('node:crypto');
 const QRCode = require('qrcode');
-const { db, initDatabase, hashPassword, verifyPassword } = require('./db.js');
+const { db, initDatabase, hashPassword, verifyPassword } = require('./database.js');
+const { initWorkSchedules, isValidDate, getMonthRange, validateSchedule, getWorkSchedules, saveWorkSchedules, deleteWorkSchedule } = require('./work-schedules.js');
 const { processAndUploadImage } = require('./r2.js');
 const { sendSmsOtpMessage, isLiveSmsConfigured } = require('./sms.js');
 
@@ -75,7 +76,7 @@ async function getSession(req, forceClientType = null) {
   if (!sessionId) return null;
 
   try {
-    const sess = await db.prepare("SELECT * FROM sessions WHERE id = ? AND expires_at > datetime('now')").get(sessionId);
+    const sess = await db.prepare("SELECT * FROM sessions WHERE id = ? AND expires_at > ?").get(sessionId, new Date().toISOString());
     if (!sess) return null;
 
     let user = null;
@@ -490,8 +491,8 @@ async function getMonthlyTicketCount(companyId) {
     SELECT COUNT(*) as cnt FROM tickets
     WHERE company_id = ?
       AND status != 'CANCELLED'
-      AND strftime('%Y-%m', created_at) = strftime('%Y-%m', 'now')
-  `).get(companyId);
+      AND substr(created_at, 1, 7) = ?
+  `).get(companyId, new Date().toISOString().slice(0, 7));
   return row ? row.cnt : 0;
 }
 
@@ -513,16 +514,16 @@ async function consumeTicketLimit(companyId) {
 }
 
 // ⭐️ 사이트 자동 생성 및 독립 프로비저닝 (센트럴타워 의존성 완전 제거)
-async function seedDefaultTenantData(companyId) {
+async function seedDefaultTenantData(companyId, connection = db) {
   const roles = [
     { id: `role_maint_${companyId}`, name: '영선/시설보수팀', category: 'FACILITY' },
     { id: `role_clean_${companyId}`, name: '환경/미화청결팀', category: 'CLEANING' },
     { id: `role_sec_${companyId}`, name: '보안/방재안전팀', category: 'SECURITY' },
     { id: `role_elec_${companyId}`, name: '전기/기계설비팀', category: 'ELECTRICAL' }
   ];
-  const insertRole = await db.prepare('INSERT OR IGNORE INTO custom_roles (id, company_id, name, category, is_system) VALUES (?, ?, ?, ?, 1)');
+  const insertRole = connection.prepare('INSERT OR IGNORE INTO custom_roles (id, company_id, name, category, is_system) VALUES (?, ?, ?, ?, 1)');
   for (const r of roles) {
-    insertRole.run(r.id, companyId, r.name, r.category);
+    await insertRole.run(r.id, companyId, r.name, r.category);
   }
 
   // 신규 테넌트는 구역 빈 상태로 시작 (온보딩에서 직접 등록)
@@ -566,15 +567,15 @@ async function seedDefaultTenantData(companyId) {
     }
   ];
 
-  const insertTmpl = await db.prepare(`
+  const insertTmpl = connection.prepare(`
     INSERT OR IGNORE INTO inspection_templates (id, company_id, title, target_role_id, target_role_name, building, frequency, items, description, created_at)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
   `);
 
-  defaultTemplates.forEach((t, idx) => {
+  for (const [idx, t] of defaultTemplates.entries()) {
     const matchedRole = roles.find(r => r.name === t.role_name) || roles[0];
-    insertTmpl.run(`tmpl_${companyId}_${idx + 1}`, companyId, t.title, matchedRole.id, matchedRole.name, t.building, t.freq, t.items, t.desc);
-  });
+    await insertTmpl.run(`tmpl_${companyId}_${idx + 1}`, companyId, t.title, matchedRole.id, matchedRole.name, t.building, t.freq, t.items, t.desc);
+  }
 }
 
 // ⭐️ 원스톱 프로비저닝 (회사 + 관리자 계정 + 기본 설정 일괄 생성)
@@ -595,29 +596,34 @@ async function provisionTenant({ name, company_name, subdomain, adminName, admin
     '본관': { basement: 'NONE', ground: 1, hasRooftop: false, floors: ['1F'] }
   });
 
-  await db.prepare(`
-    INSERT INTO companies (
-      id, name, subdomain, logo_url, plan, status,
-      monthly_ticket_limit, monthly_used_count,
-      storage_limit_mb, storage_used_mb, enabled_features,
-      admin_name, admin_email, admin_phone,
-      buildings, floors, buildings_config
-    ) VALUES (?, ?, ?, 'Fieldon', ?, 'ACTIVE', ?, 0, 500, 5, ?, ?, ?, ?, ?, ?, ?)
-  `).run(
-    id, companyName, slug, plan || 'FREE', limit, featStr,
-    adminN, adminE || `admin@${slug}.fielder.kr`, adminP,
-    defaultBuildings, defaultFloors, defaultBuildingsConfig
-  );
-
   const userId = 'user_admin_' + slug;
-  const pwdHash = password_hash || hashPassword(password || '1234');
-  const mustChangePw = password_hash ? 0 : 1;
-  await db.prepare(`
-    INSERT OR REPLACE INTO users (id, company_id, role, name, phone, email, password, is_active, must_change_password)
-    VALUES (?, ?, 'ADMIN', ?, ?, ?, ?, 1, ?)
-  `).run(userId, id, adminN, adminP || '010-0000-0000', adminE || `admin@${slug}.fielder.kr`, pwdHash, mustChangePw);
+  await db.transaction(async tx => {
+    await tx.prepare(`
+      INSERT INTO companies (
+        id, name, subdomain, logo_url, plan, status,
+        monthly_ticket_limit, monthly_used_count,
+        storage_limit_mb, storage_used_mb, enabled_features,
+        admin_name, admin_email, admin_phone,
+        buildings, floors, buildings_config
+      ) VALUES (?, ?, ?, 'Fielder', ?, 'ACTIVE', ?, 0, 500, 5, ?, ?, ?, ?, ?, ?, ?)
+    `).run(
+      id, companyName, slug, plan || 'FREE', limit, featStr,
+      adminN, adminE || `admin@${slug}.fielder.kr`, adminP,
+      defaultBuildings, defaultFloors, defaultBuildingsConfig
+    );
 
-  await seedDefaultTenantData(id);
+    const pwdHash = password_hash || hashPassword(password || '1234');
+    const mustChangePw = password_hash ? 0 : 1;
+    await tx.prepare(`
+      INSERT INTO users (id, company_id, role, name, phone, email, password, is_active, must_change_password)
+      VALUES (?, ?, 'ADMIN', ?, ?, ?, ?, 1, ?)
+      ON CONFLICT (id) DO UPDATE SET company_id = excluded.company_id, role = excluded.role,
+        name = excluded.name, phone = excluded.phone, email = excluded.email, password = excluded.password,
+        is_active = excluded.is_active, must_change_password = excluded.must_change_password
+    `).run(userId, id, adminN, adminP || '010-0000-0000', adminE || `admin@${slug}.fielder.kr`, pwdHash, mustChangePw);
+
+    await seedDefaultTenantData(id, tx);
+  });
 
   return {
     id,
@@ -692,6 +698,7 @@ const server = http.createServer(async (req, res) => {
       const isCsMemoEndpoint = pathname.match(/^\/api\/tickets\/[^/]+\/cs-memo$/) && method === 'POST';
       const isAdminOnlyEndpoint =
         isTicketAdminEndpoint ||
+        (pathname === '/api/work-schedules' && (method !== 'GET' || !isCsOrManager)) ||
         (pathname.startsWith('/api/users') && method !== 'GET') ||
         (pathname === '/api/users' && method === 'GET' && !isCsOrManager) ||
         (pathname.startsWith('/api/roles') && method !== 'GET') ||
@@ -945,7 +952,7 @@ const server = http.createServer(async (req, res) => {
       const locRow = await db.prepare('SELECT id FROM locations WHERE id = ? AND company_id = ?').get(locId, companyId);
       if (!locRow) return sendJSON(res, 404, { error: '구역을 찾을 수 없습니다.' });
 
-      const ticketRef = await db.prepare('SELECT COUNT(*) as cnt FROM tickets WHERE location_id = ? AND company_id = ?').get(locId, companyId).cnt;
+      const ticketRef = (await db.prepare('SELECT COUNT(*) as cnt FROM tickets WHERE location_id = ? AND company_id = ?').get(locId, companyId)).cnt;
       if (ticketRef > 0) {
         return sendJSON(res, 409, { error: '작업지시 또는 이력에서 사용 중인 구역은 삭제할 수 없습니다.' });
       }
@@ -1677,6 +1684,40 @@ const server = http.createServer(async (req, res) => {
     // ==========================================
     // 4. 사용자 & 역할 관리 API
     // ==========================================
+    if (pathname === '/api/work-schedules') {
+      if (method === 'GET') {
+        const companyId = await resolveCompanyId(parsedUrl, null, req);
+        if (!companyId) return sendJSON(res, 400, { error: '테넌트를 식별할 수 없습니다.' });
+        const month = parsedUrl.query.month || new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 7);
+        const range = getMonthRange(month);
+        if (!range) return sendJSON(res, 400, { error: '유효한 월(YYYY-MM)을 선택해 주세요.' });
+        const data = await getWorkSchedules(companyId, range);
+        return sendJSON(res, 200, { month, ...data });
+      }
+      if (method === 'PUT') {
+        const body = await parseBody(req);
+        const companyId = await resolveCompanyId(parsedUrl, body, req);
+        if (!companyId) return sendJSON(res, 400, { error: '테넌트를 식별할 수 없습니다.' });
+        const schedule = validateSchedule(body);
+        if (schedule.error) return sendJSON(res, 400, { error: schedule.error });
+        const result = await saveWorkSchedules(companyId, schedule);
+        if (result.error) return sendJSON(res, result.status, { error: result.error });
+        broadcastSSE('WORK_SCHEDULE_UPDATED', {}, companyId);
+        return sendJSON(res, 200, { success: true, count: result.count, message: '근무표가 저장되었습니다.' });
+      }
+      if (method === 'DELETE') {
+        const companyId = await resolveCompanyId(parsedUrl, null, req);
+        if (!companyId) return sendJSON(res, 400, { error: '테넌트를 식별할 수 없습니다.' });
+        const { user_id: userId, date } = parsedUrl.query;
+        if (typeof userId !== 'string' || !userId || !isValidDate(date)) {
+          return sendJSON(res, 400, { error: '근무자와 날짜를 확인해 주세요.' });
+        }
+        const deleted = await deleteWorkSchedule(companyId, userId, date);
+        if (deleted) broadcastSSE('WORK_SCHEDULE_UPDATED', {}, companyId);
+        return sendJSON(res, 200, { success: true, message: '근무표가 삭제되었습니다.' });
+      }
+      return sendJSON(res, 405, { error: '지원하지 않는 요청입니다.' });
+    }
     if (pathname === '/api/users' && method === 'GET') {
       const companyId = await resolveCompanyId(parsedUrl, null, req);
       if (!companyId) return sendJSON(res, 400, { error: '테넌트를 식별할 수 없습니다.' });
@@ -1809,21 +1850,25 @@ const server = http.createServer(async (req, res) => {
       if (!targetUser) return sendJSON(res, 404, { error: '사용자를 찾을 수 없습니다.' });
 
       if (targetUser.role === 'ADMIN') {
-        const adminCnt = await db.prepare("SELECT COUNT(*) as cnt FROM users WHERE company_id = ? AND role = 'ADMIN' AND is_active = 1").get(companyId).cnt;
+        const adminCnt = (await db.prepare("SELECT COUNT(*) as cnt FROM users WHERE company_id = ? AND role = 'ADMIN' AND is_active = 1").get(companyId)).cnt;
         if (adminCnt <= 1) {
           return sendJSON(res, 409, { error: '최소 1명의 활성 관리자가 필요하므로 삭제할 수 없습니다.' });
         }
       }
 
-      const ticketRef = await db.prepare('SELECT COUNT(*) as cnt FROM tickets WHERE assignee_id = ?').get(userId).cnt;
-      const patrolRef = await db.prepare('SELECT COUNT(*) as cnt FROM patrol_logs WHERE user_id = ?').get(userId).cnt;
+      const ticketRef = (await db.prepare('SELECT COUNT(*) as cnt FROM tickets WHERE assignee_id = ?').get(userId)).cnt;
+      const patrolRef = (await db.prepare('SELECT COUNT(*) as cnt FROM patrol_logs WHERE user_id = ?').get(userId)).cnt;
+      const scheduleRef = (await db.prepare('SELECT COUNT(*) as cnt FROM work_schedules WHERE company_id = ? AND user_id = ?').get(companyId, userId)).cnt;
+      if (scheduleRef > 0) {
+        return sendJSON(res, 409, { error: '근무표 이력이 있는 사용자는 비활성화 기능을 이용해 주세요.' });
+      }
       if (ticketRef > 0 || patrolRef > 0) {
         return sendJSON(res, 409, { error: '작업지시 또는 순찰 이력이 있는 사용자는 삭제할 수 없습니다. 비활성화(퇴사/중지) 기능을 이용해주세요.' });
       }
 
       try {
-        await db.prepare('DELETE FROM sessions WHERE user_id = ?').run(userId);
         await db.prepare('DELETE FROM users WHERE id = ? AND company_id = ?').run(userId, companyId);
+        await db.prepare('DELETE FROM sessions WHERE user_id = ?').run(userId);
       } catch (delErr) {
         return sendJSON(res, 409, { error: '다른 데이터에서 참조 중인 사용자는 삭제할 수 없습니다. 비활성화 기능을 이용해주세요.' });
       }
@@ -2036,9 +2081,9 @@ const server = http.createServer(async (req, res) => {
       if (!roleRow) return sendJSON(res, 404, { error: '직무 그룹을 찾을 수 없습니다.' });
       if (roleRow.is_system) return sendJSON(res, 409, { error: '기본 시스템 직무 그룹은 삭제할 수 없습니다.' });
 
-      const userRef = await db.prepare('SELECT COUNT(*) as cnt FROM users WHERE custom_role_id = ? AND company_id = ?').get(roleId, companyId).cnt;
-      const ticketRef = await db.prepare('SELECT COUNT(*) as cnt FROM tickets WHERE target_group_role_id = ? AND company_id = ?').get(roleId, companyId).cnt;
-      const tmplRef = await db.prepare('SELECT COUNT(*) as cnt FROM inspection_templates WHERE target_role_id = ? AND company_id = ?').get(roleId, companyId).cnt;
+      const userRef = (await db.prepare('SELECT COUNT(*) as cnt FROM users WHERE custom_role_id = ? AND company_id = ?').get(roleId, companyId)).cnt;
+      const ticketRef = (await db.prepare('SELECT COUNT(*) as cnt FROM tickets WHERE target_group_role_id = ? AND company_id = ?').get(roleId, companyId)).cnt;
+      const tmplRef = (await db.prepare('SELECT COUNT(*) as cnt FROM inspection_templates WHERE target_role_id = ? AND company_id = ?').get(roleId, companyId)).cnt;
 
       if (userRef > 0 || ticketRef > 0 || tmplRef > 0) {
         return sendJSON(res, 409, { error: '작업지시, 점검표 또는 소속 사용자에서 사용 중인 직무 그룹은 삭제할 수 없습니다.' });
@@ -2086,10 +2131,10 @@ const server = http.createServer(async (req, res) => {
       `).all(companyId);
       if (positions.length === 0) {
         const defaults = ['팀장', '반장', '간사', '조장', '기사', '사원'];
-        const ins = await db.prepare('INSERT INTO job_positions (id, company_id, name, sort_order) VALUES (?, ?, ?, ?)');
-        defaults.forEach((pName, idx) => {
-          ins.run(`pos_${companyId}_${idx + 1}`, companyId, pName, idx + 1);
-        });
+        const ins = db.prepare('INSERT INTO job_positions (id, company_id, name, sort_order) VALUES (?, ?, ?, ?) ON CONFLICT (id) DO NOTHING');
+        for (const [idx, pName] of defaults.entries()) {
+          await ins.run(`pos_${companyId}_${idx + 1}`, companyId, pName, idx + 1);
+        }
         positions = await db.prepare(`
           SELECT p.*, COUNT(u.id) as worker_count
           FROM job_positions p
@@ -2113,7 +2158,7 @@ const server = http.createServer(async (req, res) => {
       if (dup) return sendJSON(res, 409, { error: `이미 존재하는 직위 [${cleanName}] 입니다.` });
 
       const id = 'pos_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5);
-      const maxOrder = await db.prepare('SELECT COALESCE(MAX(sort_order), 0) as m FROM job_positions WHERE company_id = ?').get(companyId).m;
+      const maxOrder = (await db.prepare('SELECT COALESCE(MAX(sort_order), 0) as m FROM job_positions WHERE company_id = ?').get(companyId)).m;
       await db.prepare('INSERT INTO job_positions (id, company_id, name, sort_order) VALUES (?, ?, ?, ?)').run(id, companyId, cleanName, maxOrder + 1);
       return sendJSON(res, 201, { success: true, id, name: cleanName, message: '직위가 등록되었습니다.' });
     }
@@ -2712,7 +2757,7 @@ const server = http.createServer(async (req, res) => {
           channel: 'SMS',
           purpose: 'OTP',
           recipient_phone: cleanPhone,
-          content_preview: '[Fieldon] 본인확인 인증번호 6자리 발송'
+          content_preview: '[Fielder] 본인확인 인증번호 6자리 발송'
         });
       }
       console.log(`[SMS OTP] phone=${maskPhone(cleanPhone)} issued=true`);
@@ -2777,10 +2822,10 @@ const server = http.createServer(async (req, res) => {
         return sendJSON(res, 404, { error: '고객사 테넌트를 찾을 수 없습니다.' });
       }
 
-      const total = await db.prepare("SELECT count(*) as count FROM tickets WHERE company_id = ? AND status != 'CANCELLED'").get(companyId).count;
-      const completed = await db.prepare("SELECT count(*) as count FROM tickets WHERE company_id = ? AND status = 'COMPLETED'").get(companyId).count;
-      const inProgress = await db.prepare("SELECT count(*) as count FROM tickets WHERE company_id = ? AND status = 'IN_PROGRESS'").get(companyId).count;
-      const pending = await db.prepare("SELECT count(*) as count FROM tickets WHERE company_id = ? AND status = 'PENDING'").get(companyId).count;
+      const total = (await db.prepare("SELECT count(*) as count FROM tickets WHERE company_id = ? AND status != 'CANCELLED'").get(companyId)).count;
+      const completed = (await db.prepare("SELECT count(*) as count FROM tickets WHERE company_id = ? AND status = 'COMPLETED'").get(companyId)).count;
+      const inProgress = (await db.prepare("SELECT count(*) as count FROM tickets WHERE company_id = ? AND status = 'IN_PROGRESS'").get(companyId)).count;
+      const pending = (await db.prepare("SELECT count(*) as count FROM tickets WHERE company_id = ? AND status = 'PENDING'").get(companyId)).count;
 
       const completionRate = total > 0 ? Math.round((completed / total) * 1000) / 10 : 0;
 
@@ -2826,7 +2871,7 @@ const server = http.createServer(async (req, res) => {
         FROM tickets t
         LEFT JOIN locations l ON t.location_id = l.id
         WHERE t.company_id = ? AND t.status != 'CANCELLED'
-        GROUP BY t.location_id
+        GROUP BY t.location_id, l.name, l.floor
         ORDER BY count DESC
         LIMIT 5
       `).all(companyId);
@@ -2969,11 +3014,11 @@ const server = http.createServer(async (req, res) => {
     // ⭐️ [SUPER ADMIN] 1. 플랫폼 총괄 대시보드 통계 API
     if (pathname === '/api/super-admin/overview' && method === 'GET') {
       const companies = await db.prepare('SELECT * FROM companies').all();
-      const totalTickets = await db.prepare('SELECT count(*) as count FROM tickets').get().count;
-      const totalUsers = await db.prepare('SELECT count(*) as count FROM users').get().count;
+      const totalTickets = (await db.prepare('SELECT count(*) as count FROM tickets').get()).count;
+      const totalUsers = (await db.prepare('SELECT count(*) as count FROM users').get()).count;
       let pendingApps = 0;
       try {
-        pendingApps = await db.prepare("SELECT count(*) as count FROM company_applications WHERE status = 'PENDING_REVIEW'").get().count;
+        pendingApps = (await db.prepare("SELECT count(*) as count FROM company_applications WHERE status = 'PENDING_REVIEW'").get()).count;
       } catch (e) {}
       
       let totalStorageUsed = 0;
@@ -3769,7 +3814,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (pathname === '/manifest.json') {
       const tenant = (parsedUrl.query?.tenant || '').trim().toLowerCase();
-      let appName = 'Fieldon 현장앱';
+      let appName = 'Fielder 현장앱';
       if (tenant) {
         const comp = await db.prepare("SELECT name FROM companies WHERE (LOWER(subdomain) = ? OR id = ?) AND status != 'DELETED'").get(tenant, tenant);
         if (comp && comp.name) appName = `${comp.name} 현장앱`;
@@ -3784,8 +3829,8 @@ const server = http.createServer(async (req, res) => {
         scope: '/',
         display: 'standalone',
         orientation: 'portrait',
-        background_color: '#002B41',
-        theme_color: '#002B41',
+        background_color: '#082D48',
+        theme_color: '#082D48',
         icons: [
           { src: '/icon-192.svg', sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' },
           { src: '/icon-192.svg', sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }
@@ -3818,7 +3863,7 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-initDatabase().then(() => {
+initDatabase().then(initWorkSchedules).then(() => {
   server.listen(PORT, () => {
     console.log(`🚀 엔터프라이즈 FMS 서버 정상 가동 중 (PORT: ${PORT})`);
   });

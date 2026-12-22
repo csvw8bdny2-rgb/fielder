@@ -1,11 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 44" fill="none">
-  <defs>
-    <mask id="fieldon-cutout">
-      <rect x="91" y="10" width="48" height="26" rx="13" fill="#FFFFFF"/>
-      <text x="115" y="30" text-anchor="middle" font-family="Pretendard, Inter, Poppins, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="22" font-weight="800" letter-spacing="-0.5" fill="#000000">on</text>
-    </mask>
-  </defs>
-  <text x="88" y="33" text-anchor="end" font-family="Pretendard, Inter, Poppins, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="28" font-weight="800" letter-spacing="-0.8" fill="#FFFFFF">F&#305;eld</text>
-  <circle cx="47.5" cy="11.5" r="2.7" fill="#FFFFFF"/>
-  <rect x="91" y="10" width="48" height="26" rx="13" fill="#FFFFFF" mask="url(#fieldon-cutout)"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 86" role="img" aria-labelledby="title">
+<title id="title">Fielder</title>
+<g fill="#FFFFFF" fill-rule="evenodd">
+  <path d="M4 78V32C4 15 18 6 37 6H76L66 24H38C27 24 23 29 23 38H65L58 54H23V78Z"/>
+  <path d="M83 35H100V78H83Z"/>
+  <path d="M160 59H123C125 67 132 70 140 67L151 62L159 71C152 78 142 81 132 80C115 80 106 69 106 55C106 39 118 29 133 29C149 29 160 40 160 55V59ZM123 49H144C142 42 139 39 133 39C127 39 124 43 123 49Z"/>
+  <path d="M168 6H184V78H168Z"/>
+  <path d="M231 6H248V78H232V73C227 78 220 80 213 80C199 80 190 70 190 55C190 40 200 30 214 30C222 30 227 33 231 37ZM206 55C206 63 211 68 219 68C226 68 231 63 231 55C231 47 226 42 219 42C211 42 206 47 206 55Z"/>
+  <path d="M160 59H123C125 67 132 70 140 67L151 62L159 71C152 78 142 81 132 80C115 80 106 69 106 55C106 39 118 29 133 29C149 29 160 40 160 55V59ZM123 49H144C142 42 139 39 133 39C127 39 124 43 123 49Z" transform="translate(150 0)"/>
+  <path d="M318 78V52C318 38 329 30 344 30H356L349 43H343C336 43 334 47 334 53V78Z"/>
+</g>
+<path fill="#FFFFFF" d="M88 9H106L99 26H81Z"/>
 </svg>

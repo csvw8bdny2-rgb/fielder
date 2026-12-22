@@ -2,23 +2,25 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8">
-  <title>Fieldon 모바일 현장 콘솔</title>
+  <title>Fielder 모바일 현장 콘솔</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <link id="mobile-pwa-manifest" rel="manifest" href="/manifest.json">
-  <meta name="theme-color" content="#002B41">
+  <meta name="theme-color" content="#082D48">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="Fieldon 현장앱">
+  <meta name="apple-mobile-web-app-title" content="Fielder 현장앱">
   <link rel="apple-touch-icon" href="/icon-192.svg">
   <link rel="stylesheet" href="/assets/app.css">
+  <link rel="stylesheet" href="/assets/fielder-theme.css">
+  <script src="/brand.js"></script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
   <script src="/ui-enhance.js"></script>
   <style>
     body { font-family: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
   </style>
 </head>
-<body class="bg-[#F4F3F2] min-h-screen flex flex-col items-center justify-start p-0 md:p-6 antialiased text-[#1E1F21]">
+<body class="fielder-mobile bg-[#F4F3F2] min-h-screen flex flex-col items-center justify-start p-0 md:p-6 antialiased text-[#1E1F21]">
 
   <!-- 스마트폰 컨테이너 (모바일 전체화면 / 데스크톱 프레임) -->
   <div class="w-full h-screen supports-[height:100dvh]:h-[100dvh] md:max-w-[430px] md:h-[800px] bg-white md:rounded-[36px] md:shadow-xl md:ring-1 md:ring-black/5 overflow-hidden flex flex-col relative md:border-2 md:border-[#EDECEB]">
@@ -31,7 +33,7 @@
       <!-- 상단 헤더 (로그인된 본인 계정 전용) -->
       <div class="bg-[#002B41] px-4 py-3.5 border-b border-[#001F30] text-white flex items-center justify-between gap-2 shrink-0">
         <div class="flex items-center space-x-2.5 min-w-0 flex-1">
-          <span id="mobile-header-logo" class="flex items-center shrink-0"><img src="/assets/brand/fieldon-horizontal-dark.svg" alt="Fieldon" class="h-7 w-auto"></span>
+          <span id="mobile-header-logo" class="flex items-center shrink-0"><img src="/assets/brand/fieldon-horizontal-dark.svg" alt="Fielder" class="h-7 w-auto"></span>
           <div class="min-w-0 flex-1">
             <span class="text-xs text-slate-300 block leading-tight truncate" id="worker-group-label">소속 확인 중...</span>
             <span id="worker-name-display" class="text-[15px] font-bold text-white block leading-tight truncate">로그인 확인 중...</span>
@@ -664,7 +666,7 @@
           currentWorkerPhone = meData.user.phone || '';
           currentWorkerGroupId = meData.user.custom_role_id || '';
           currentWorkerGroupName = meData.user.role_name || (meData.user.role === 'SITE_MANAGER' ? '관제 관리자' : '현장 실무팀');
-          window.currentMobileCompanyName = meData.user.company_name || 'Fieldon';
+          window.currentMobileCompanyName = meData.user.company_name || 'Fielder';
           if (!tenant && meData.user.subdomain) tenant = meData.user.subdomain;
 
           const nameDisplay = document.getElementById('worker-name-display');
@@ -692,10 +694,7 @@
             const compEl = document.getElementById('profile-company-name');
             if (compEl) compEl.innerText = data.name;
           }
-          if (data.logo_url) {
-            const logoBadge = document.getElementById('mobile-header-logo');
-            if (logoBadge) logoBadge.innerText = data.logo_url;
-          }
+          FielderBrand.renderTenantLogo(document.getElementById('mobile-header-logo'), data.logo_url);
           if (data.buildings_config && typeof data.buildings_config === 'object') {
             window.tenantBuildingsConfig = data.buildings_config;
           }

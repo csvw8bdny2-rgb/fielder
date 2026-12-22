@@ -1,0 +1,157 @@
+:root {
+  --fielder-navy: #082d48;
+  --fielder-cyan: #18b8f0;
+  --fielder-canvas: #f4f6f9;
+  --fielder-ink: #102b40;
+  --fielder-border: #dbe3eb;
+}
+
+/* Apply the shared C-3 design system to existing page components and dynamic tabs. */
+[class~="bg-[#002B41]"] { background-color: var(--fielder-navy); }
+[class~="bg-[#001F30]"], [class~="bg-[#001E2E]"] { background-color: #071f34; }
+[class~="bg-[#13B5EA]"] { background-color: var(--fielder-cyan); }
+[class~="bg-[#0084B4]"] { background-color: var(--fielder-navy); }
+[class~="text-[#002B41]"] { color: var(--fielder-navy); }
+[class~="text-[#13B5EA]"] { color: var(--fielder-cyan); }
+[class~="border-[#002B41]"] { border-color: var(--fielder-navy); }
+[class~="border-[#13B5EA]"] { border-color: var(--fielder-cyan); }
+[class~="border-[#001F30]"], [class~="border-[#001E2E]"] { border-color: #09263b; }
+[class~="border-[#D5D3CF]"], [class~="border-[#EDECEB]"], [class~="border-[#EAE8E5]"] { border-color: var(--fielder-border); }
+[class~="bg-[#FAF9F8]"], [class~="bg-[#F2F1EF]"], [class~="bg-[#F7F6F4]"] { background-color: #f5f8fb; }
+[class~="bg-[#EBF7FD]"], [class~="bg-[#F0F8FC]"] { background-color: #e9f6fd; }
+[class~="hover:bg-[#001F30]"]:hover { background-color: #0e4162; }
+[class~="hover:bg-[#006C9C]"]:hover { background-color: #11496b; }
+[class~="hover:bg-[#FAF9F8]"]:hover { background-color: #f4f8fb; }
+[class~="hover:bg-[#F0F8FC]"]:hover { background-color: #e9f6fd; }
+[class~="focus:border-[#13B5EA]"]:focus { border-color: var(--fielder-cyan); }
+
+body.fielder-console, body.fielder-mobile, body.fielder-signup,
+body.fielder-super, body.fielder-report, body.fielder-qr {
+  background-color: var(--fielder-canvas);
+  color: var(--fielder-ink);
+}
+
+.fielder-console > header > div, .fielder-console > main {
+  max-width: 1680px;
+}
+.fielder-console > main { padding-top: 20px; }
+.fielder-console > header { box-shadow: 0 2px 12px #082d481a; }
+.fielder-page-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  margin: 0 0 16px;
+}
+.fielder-page-heading h1 { font-size: clamp(21px, 2vw, 28px); font-weight: 760; letter-spacing: -.035em; color: var(--fielder-navy); }
+.fielder-page-heading p { color: #64748b; font-size: 13px; margin-top: 4px; }
+.fielder-console #desktop-header-nav button { padding-inline: clamp(9px, 1.1vw, 16px); }
+.fielder-console #header-company-name { max-width: 155px; }
+.fielder-console #header-company-logo, .fielder-mobile #mobile-header-logo, .fielder-report #report-header-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.fielder-brand-wordmark {
+  width: auto;
+  height: 29px;
+  max-width: 150px;
+  flex-shrink: 0;
+}
+.fielder-tenant-badge {
+  color: #d6e8f3;
+  border-left: 1px solid #ffffff35;
+  padding-left: 6px;
+  max-width: 65px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 10px;
+  font-weight: 600;
+}
+#preview-logo-badge { background: transparent; padding: 0; box-shadow: none; display: inline-flex; gap: 5px; }
+#preview-logo-badge > .fielder-brand-wordmark { height: 24px; }
+
+.fielder-signin .brand-grid-bg {
+  position: relative;
+  background: var(--fielder-navy);
+}
+.fielder-signin .brand-grid-bg::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 47%;
+  background: url('/assets/brand/fielder-architecture.svg') right bottom / cover no-repeat;
+  pointer-events: none;
+  opacity: .84;
+}
+.fielder-signin .brand-grid-bg > div:first-child img {
+  width: clamp(156px, 19vw, 258px);
+  height: auto;
+}
+.fielder-signin .brand-grid-bg h2 {
+  font-size: clamp(27px, 3.15vw, 47px);
+  line-height: 1.27;
+  font-weight: 750;
+  letter-spacing: -.043em;
+}
+.fielder-signin .brand-grid-bg h2::before {
+  content: "";
+  display: block;
+  height: 4px;
+  width: 42px;
+  border-radius: 3px;
+  margin-bottom: 17px;
+  background: var(--fielder-cyan);
+}
+.fielder-signin .brand-grid-bg ul { max-width: 88%; }
+.fielder-signin .brand-grid-bg li span { color: var(--fielder-cyan); }
+.fielder-signin main > div { max-width: 430px; }
+.fielder-signin main h1 { color: var(--fielder-navy); font-size: 30px; letter-spacing: -.04em; }
+.fielder-signin .fielder-role-tabs {
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid #d0dce7;
+  border-radius: 0;
+  background: transparent;
+}
+.fielder-signin .fielder-role-tabs button {
+  border-radius: 0;
+  padding-block: 13px;
+  background: transparent;
+  box-shadow: none;
+  border-bottom: 3px solid transparent;
+  font-size: 13px;
+  font-weight: 600;
+}
+.fielder-signin .fielder-role-tabs button[aria-selected="true"] {
+  border-color: var(--fielder-cyan);
+  color: var(--fielder-navy);
+  font-weight: 700;
+}
+.fielder-signin #btn-login { background: var(--fielder-navy); min-height: 49px; border-radius: 9px; }
+.fielder-signin #btn-login:hover { background: #0d4365; }
+.fielder-signin .split-input { border-radius: 8px; min-height: 47px; border-color: #cad6e2; }
+.fielder-signin .split-input:focus { border-color: var(--fielder-cyan); }
+.fielder-mobile .fielder-brand-wordmark, .fielder-report .fielder-brand-wordmark { height: 24px; max-width: 114px; }
+.fielder-report header > div { justify-content: space-between; gap: 12px; }
+.fielder-report #report-header-logo { position: static; }
+.fielder-report header > div > span:last-child { font-size: 19px; }
+.fielder-qr header { justify-content: space-between; gap: 12px; }
+.fielder-qr header > img { position: static; width: 101px; height: auto; }
+.fielder-qr header > div { padding-left: 0; text-align: right; }
+.fielder-mobile #mobile-header-logo .fielder-tenant-badge,
+.fielder-report #report-header-logo .fielder-tenant-badge { display: none; }
+.fielder-super > aside { background: var(--fielder-navy); }
+.fielder-super > aside .fielder-super-brand { flex-direction: column; align-items: flex-start; gap: 7px; }
+.fielder-super-brand img { width: 142px; height: auto; }
+
+@media (max-width: 640px) {
+  .fielder-console > main { padding-inline: 12px; }
+  .fielder-console #header-company-name { max-width: 100px; }
+  .fielder-console #header-company-logo .fielder-tenant-badge { display: none; }
+  .fielder-console .fielder-brand-wordmark { height: 24px; }
+  .fielder-signin main h1 { font-size: 26px; }
+}
+@media print {
+  body.fielder-console, body.fielder-super { background: #fff; }
+}
