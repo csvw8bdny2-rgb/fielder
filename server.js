@@ -5,6 +5,7 @@ const url = require('node:url');
 const crypto = require('node:crypto');
 const QRCode = require('qrcode');
 const { db, initDatabase, hashPassword, verifyPassword } = require('./db.js');
+const { initWorkSchedules, isValidDate, getMonthRange, validateSchedule, getWorkSchedules, saveWorkSchedules, deleteWorkSchedule } = require('./work-schedules.js');
 const { processAndUploadImage } = require('./r2.js');
 const { sendSmsOtpMessage, isLiveSmsConfigured } = require('./sms.js');
 
@@ -602,7 +603,7 @@ async function provisionTenant({ name, company_name, subdomain, adminName, admin
       storage_limit_mb, storage_used_mb, enabled_features,
       admin_name, admin_email, admin_phone,
       buildings, floors, buildings_config
-    ) VALUES (?, ?, ?, 'Fieldon', ?, 'ACTIVE', ?, 0, 500, 5, ?, ?, ?, ?, ?, ?, ?)
+    ) VALUES (?, ?, ?, 'Fielder', ?, 'ACTIVE', ?, 0, 500, 5, ?, ?, ?, ?, ?, ?, ?)
   `).run(
     id, companyName, slug, plan || 'FREE', limit, featStr,
     adminN, adminE || `admin@${slug}.fielder.kr`, adminP,
@@ -692,6 +693,7 @@ const server = http.createServer(async (req, res) => {
       const isCsMemoEndpoint = pathname.match(/^\/api\/tickets\/[^/]+\/cs-memo$/) && method === 'POST';
       const isAdminOnlyEndpoint =
         isTicketAdminEndpoint ||
+        (pathname === '/api/work-schedules' && (method !== 'GET' || !isCsOrManager)) ||
         (pathname.startsWith('/api/users') && method !== 'GET') ||
         (pathname === '/api/users' && method === 'GET' && !isCsOrManager) ||
         (pathname.startsWith('/api/roles') && method !== 'GET') ||
@@ -1677,6 +1679,40 @@ const server = http.createServer(async (req, res) => {
     // ==========================================
     // 4. 사용자 & 역할 관리 API
     // ==========================================
+    if (pathname === '/api/work-schedules') {
+      if (method === 'GET') {
+        const companyId = await resolveCompanyId(parsedUrl, null, req);
+        if (!companyId) return sendJSON(res, 400, { error: '테넌트를 식별할 수 없습니다.' });
+        const month = parsedUrl.query.month || new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 7);
+        const range = getMonthRange(month);
+        if (!range) return sendJSON(res, 400, { error: '유효한 월(YYYY-MM)을 선택해 주세요.' });
+        const data = await getWorkSchedules(companyId, range);
+        return sendJSON(res, 200, { month, ...data });
+      }
+      if (method === 'PUT') {
+        const body = await parseBody(req);
+        const companyId = await resolveCompanyId(parsedUrl, body, req);
+        if (!companyId) return sendJSON(res, 400, { error: '테넌트를 식별할 수 없습니다.' });
+        const schedule = validateSchedule(body);
+        if (schedule.error) return sendJSON(res, 400, { error: schedule.error });
+        const result = await saveWorkSchedules(companyId, schedule);
+        if (result.error) return sendJSON(res, result.status, { error: result.error });
+        broadcastSSE('WORK_SCHEDULE_UPDATED', {}, companyId);
+        return sendJSON(res, 200, { success: true, count: result.count, message: '근무표가 저장되었습니다.' });
+      }
+      if (method === 'DELETE') {
+        const companyId = await resolveCompanyId(parsedUrl, null, req);
+        if (!companyId) return sendJSON(res, 400, { error: '테넌트를 식별할 수 없습니다.' });
+        const { user_id: userId, date } = parsedUrl.query;
+        if (typeof userId !== 'string' || !userId || !isValidDate(date)) {
+          return sendJSON(res, 400, { error: '근무자와 날짜를 확인해 주세요.' });
+        }
+        const deleted = await deleteWorkSchedule(companyId, userId, date);
+        if (deleted) broadcastSSE('WORK_SCHEDULE_UPDATED', {}, companyId);
+        return sendJSON(res, 200, { success: true, message: '근무표가 삭제되었습니다.' });
+      }
+      return sendJSON(res, 405, { error: '지원하지 않는 요청입니다.' });
+    }
     if (pathname === '/api/users' && method === 'GET') {
       const companyId = await resolveCompanyId(parsedUrl, null, req);
       if (!companyId) return sendJSON(res, 400, { error: '테넌트를 식별할 수 없습니다.' });
@@ -1817,13 +1853,17 @@ const server = http.createServer(async (req, res) => {
 
       const ticketRef = await db.prepare('SELECT COUNT(*) as cnt FROM tickets WHERE assignee_id = ?').get(userId).cnt;
       const patrolRef = await db.prepare('SELECT COUNT(*) as cnt FROM patrol_logs WHERE user_id = ?').get(userId).cnt;
+      const scheduleRef = (await db.prepare('SELECT COUNT(*) as cnt FROM work_schedules WHERE company_id = ? AND user_id = ?').get(companyId, userId)).cnt;
+      if (scheduleRef > 0) {
+        return sendJSON(res, 409, { error: '근무표 이력이 있는 사용자는 비활성화 기능을 이용해 주세요.' });
+      }
       if (ticketRef > 0 || patrolRef > 0) {
         return sendJSON(res, 409, { error: '작업지시 또는 순찰 이력이 있는 사용자는 삭제할 수 없습니다. 비활성화(퇴사/중지) 기능을 이용해주세요.' });
       }
 
       try {
-        await db.prepare('DELETE FROM sessions WHERE user_id = ?').run(userId);
         await db.prepare('DELETE FROM users WHERE id = ? AND company_id = ?').run(userId, companyId);
+        await db.prepare('DELETE FROM sessions WHERE user_id = ?').run(userId);
       } catch (delErr) {
         return sendJSON(res, 409, { error: '다른 데이터에서 참조 중인 사용자는 삭제할 수 없습니다. 비활성화 기능을 이용해주세요.' });
       }
@@ -2712,7 +2752,7 @@ const server = http.createServer(async (req, res) => {
           channel: 'SMS',
           purpose: 'OTP',
           recipient_phone: cleanPhone,
-          content_preview: '[Fieldon] 본인확인 인증번호 6자리 발송'
+          content_preview: '[Fielder] 본인확인 인증번호 6자리 발송'
         });
       }
       console.log(`[SMS OTP] phone=${maskPhone(cleanPhone)} issued=true`);
@@ -3769,7 +3809,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (pathname === '/manifest.json') {
       const tenant = (parsedUrl.query?.tenant || '').trim().toLowerCase();
-      let appName = 'Fieldon 현장앱';
+      let appName = 'Fielder 현장앱';
       if (tenant) {
         const comp = await db.prepare("SELECT name FROM companies WHERE (LOWER(subdomain) = ? OR id = ?) AND status != 'DELETED'").get(tenant, tenant);
         if (comp && comp.name) appName = `${comp.name} 현장앱`;
@@ -3784,8 +3824,8 @@ const server = http.createServer(async (req, res) => {
         scope: '/',
         display: 'standalone',
         orientation: 'portrait',
-        background_color: '#002B41',
-        theme_color: '#002B41',
+        background_color: '#082D48',
+        theme_color: '#082D48',
         icons: [
           { src: '/icon-192.svg', sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' },
           { src: '/icon-192.svg', sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }
@@ -3818,7 +3858,7 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-initDatabase().then(() => {
+initDatabase().then(initWorkSchedules).then(() => {
   server.listen(PORT, () => {
     console.log(`🚀 엔터프라이즈 FMS 서버 정상 가동 중 (PORT: ${PORT})`);
   });

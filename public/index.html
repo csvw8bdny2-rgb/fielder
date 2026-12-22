@@ -2,11 +2,15 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8">
-  <title>Fieldon - 시설관리 종합 관제 시스템</title>
+  <title>Fielder - 시설관리 종합 관제 시스템</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="stylesheet" href="/assets/app.css">
+  <link rel="stylesheet" href="/assets/fielder-theme.css">
+  <link rel="stylesheet" href="/assets/work-schedule.css">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
   <script src="/ui-enhance.js"></script>
+  <script src="/brand.js"></script>
+  <script src="/work-schedule.js"></script>
   <style>
     body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     .drag-active { border-color: #002B41 !important; background-color: #F0F8FC !important; }
@@ -16,7 +20,7 @@
     }
   </style>
 </head>
-<body class="bg-[#F9F8F8] text-[#1E1F21] antialiased min-h-screen flex flex-col">
+<body class="fielder-console bg-[#F9F8F8] text-[#1E1F21] antialiased min-h-screen flex flex-col">
 
   <!-- ⭐️ Xero 스타일 시그니처 딥 네이비(#002B41) & 시안(#13B5EA) 상단 헤더 -->
   <header class="bg-[#002B41] text-white sticky top-0 z-40 shadow-lg border-b border-[#001E2E]">
@@ -26,10 +30,10 @@
       <div class="flex items-center space-x-3 lg:space-x-5 min-w-0 flex-1">
         <!-- 일반 프로젝트 로고 & 회사명 (클릭 시 실시간 모니터링 메뉴로 전환) -->
         <div class="flex items-center space-x-2.5 sm:space-x-3 cursor-pointer group py-1.5 pr-2 pl-0 rounded-lg hover:bg-white/10 transition min-w-0 flex-shrink" onclick="navTo('monitoring')" title="실시간 모니터링 메뉴로 이동">
-          <span id="header-company-logo" class="flex items-center shrink-0"><img src="/assets/brand/fieldon-horizontal-dark.svg" alt="Fieldon" class="h-8 w-auto"></span>
+          <span id="header-company-logo" class="flex items-center shrink-0"><img src="/assets/brand/fieldon-horizontal-dark.svg" alt="Fielder" class="h-8 w-auto"></span>
           <div class="min-w-0 leading-tight">
             <div class="flex items-center space-x-1">
-              <span class="font-bold text-sm sm:text-base text-white group-hover:text-[#13B5EA] transition truncate whitespace-nowrap max-w-[160px] sm:max-w-[220px]" id="header-company-name">Fieldon 통합시설운영본부</span>
+              <span class="font-bold text-sm sm:text-base text-white group-hover:text-[#13B5EA] transition truncate whitespace-nowrap max-w-[160px] sm:max-w-[220px]" id="header-company-name">Fielder 통합시설운영본부</span>
             </div>
             <span class="text-xs text-slate-300 font-medium leading-tight block mt-0.5 truncate">실시간 관제 대시보드</span>
           </div>
@@ -114,6 +118,9 @@
     <!-- [1. 실시간 모니터링] ⭐️ 1, 2, 3단계 집중 유지 & 그룹별 펼침/닫기 지원 -->
     <!-- ======================================================== -->
     <section id="page-monitoring" class="space-y-4">
+      <div class="fielder-page-heading">
+        <div><h1>통합 관제 대시보드</h1><p>현장 운영 현황과 근무배치를 확인하세요.</p></div>
+      </div>
       
       <!-- 상단 카테고리 요약 박스: 1~3단계 유지 (4, 5번 제외) -->
       <div class="grid grid-cols-2 md:grid-cols-4 gap-3" id="monitoring-group-tabs">
@@ -155,6 +162,8 @@
         </button>
 
       </div>
+
+      <div id="work-roster-panel"></div>
 
       <!-- 현장 모니터링 통합 제어 바 (층수 선택 & 키워드 검색 대폭 확대) -->
       <div class="bg-white p-4 sm:p-5 rounded-2xl border border-[#EDECEB] shadow-xs space-y-3">
@@ -218,6 +227,7 @@
     <!-- [2. 작업지시] 전용 페이지 (드래그 앤 드롭 지원) -->
     <!-- ======================================================== -->
     <section id="page-workorders" class="hidden space-y-4">
+      <div class="fielder-page-heading"><h1>작업지시 관리</h1></div>
       <div class="flex items-center justify-between border-b border-[#EDECEB] pb-3">
         <div class="flex space-x-3 text-sm font-bold">
           <button onclick="setWorkOrderTab('create')" id="wo-tab-create" class="px-4 py-2 bg-[#EBF7FD] text-[#007EA8] border-2 border-[#13B5EA] rounded-xl font-bold shadow-xs transition">
@@ -457,6 +467,7 @@
     <!-- [3. 진행중] 프로세스 리스트 & '민원/건의사항 전용 모아보기' -->
     <!-- ======================================================== -->
     <section id="page-process" class="hidden space-y-5 text-xs">
+      <div class="fielder-page-heading"><h1>진행관리</h1></div>
       
       <div class="flex items-center space-x-2 border-b border-[#EDECEB] pb-2.5">
         <button onclick="setProcessSubTab('all')" id="process-tab-all" class="px-4 py-2 bg-[#EBF7FD] text-[#007EA8] border-2 border-[#13B5EA] rounded-xl font-bold shadow-xs transition">
@@ -621,6 +632,7 @@
     <!-- [4. 통계 & 보고서] -->
     <!-- ======================================================== -->
     <section id="page-analytics" class="hidden space-y-4 text-xs">
+      <div class="fielder-page-heading"><h1>통계·보고서</h1></div>
       <div class="flex items-center justify-between">
         <div class="flex space-x-1 bg-white border border-[#EDECEB] rounded-lg p-0.5">
           <button class="px-3 py-1 font-medium text-[#6D6E6F]">오늘</button>
@@ -721,6 +733,7 @@
     <!-- [4.5 업무보고] 일일 상황일지 / 공지사항 게시판 / 일정 / 통계 / 서식 관리 -->
     <!-- ======================================================== -->
     <section id="page-inspections" class="hidden space-y-4 text-xs">
+      <div class="fielder-page-heading"><h1>업무보고 및 시설점검</h1></div>
       
       <!-- 상단 서브 탭 -->
       <div class="flex flex-wrap items-center justify-between border-b border-[#EDECEB] pb-2.5 gap-2">
@@ -830,6 +843,7 @@
               <div class="py-2 text-[#0084B4]">토</div>
             </div>
             <div id="daily-log-calendar-grid" class="grid grid-cols-7 bg-white"></div>
+            <div class="ws-calendar-legend"><span class="ws-calendar-badge">근무</span> 근무 배치 인원 · 파란 숫자는 업무보고 건수</div>
           </div>
 
           <!-- 오른쪽: 선택된 날짜의 카테고리별 일일 상황일지 (아코디언) -->
@@ -844,6 +858,7 @@
                 신규
               </button>
             </div>
+            <div id="work-calendar-day"></div>
             <div id="daily-category-accordions" class="space-y-2.5"></div>
           </div>
         </div>
@@ -894,6 +909,7 @@
               <option value="PENDING">미완료(누락)만</option>
               <option value="DONE">완료만</option>
             </select>
+            <button type="button" onclick="showWorkScheduleCalendar(document.getElementById('sched-date-input').value)" class="ws-button">근무 달력</button>
             <button onclick="loadInspectionSchedule()" class="h-9 px-3.5 bg-[#0084B4] hover:bg-[#006C9C] text-white font-bold rounded-lg text-xs">새로고침</button>
           </div>
         </div>
@@ -1244,6 +1260,7 @@
     <!-- [5. 설정] 위치/층수 관리 및 회사 기본설정 -->
     <!-- ======================================================== -->
     <section id="page-settings" class="hidden space-y-4 text-xs">
+      <div class="fielder-page-heading"><h1>운영 설정</h1></div>
       
       <div class="flex flex-wrap gap-2 border-b border-[#EDECEB] pb-3">
         <button onclick="setSettingSubTab('locations')" id="set-tab-locations" class="px-4 py-2 bg-[#EBF7FD] text-[#007EA8] border-2 border-[#13B5EA] rounded-xl font-bold shadow-xs transition">
@@ -1542,6 +1559,11 @@
             <span class="text-[11px] text-[#6D6E6F] font-semibold">직무 그룹별 인원 분포</span>
             <div id="user-kpi-roles" class="flex flex-wrap gap-1 mt-1 text-[10px]"></div>
           </div>
+        </div>
+
+        <div class="ws-panel ws-user-management">
+          <div><h2>근무표 관리</h2><p>근무자와 날짜를 선택하여 근무시간·근무 배치를 등록하세요.</p></div>
+          <button type="button" class="ws-button ws-primary" onclick="WorkSchedule.openEditor()">+ 근무표 입력</button>
         </div>
 
         <!-- ⭐️ 2. 신규 사용자 등록 폼 (이메일 ID & 비밀번호 포함) -->
@@ -2633,6 +2655,7 @@
       try { await loadRoles(); } catch (e) { console.warn('loadRoles fallback:', e); }
       try { await loadLocations(); } catch (e) { console.warn('loadLocations fallback:', e); }
       try { await loadUsers(); } catch (e) { console.warn('loadUsers fallback:', e); }
+      WorkSchedule.init();
       try { await loadTickets(); } catch (e) { console.warn('loadTickets fallback:', e); }
       try { await loadAnalytics(); } catch (e) { console.warn('loadAnalytics fallback:', e); }
       try { await loadBlockedUsers(); } catch (e) { console.warn('loadBlockedUsers fallback:', e); }
@@ -2663,9 +2686,9 @@
       const res = await fetch('/api/settings/company');
       const data = await res.json();
       document.getElementById('header-company-name').innerText = data.name;
-      document.getElementById('header-company-logo').innerText = data.logo_url || 'FMS';
+      FielderBrand.renderTenantLogo(document.getElementById('header-company-logo'), data.logo_url);
       document.getElementById('setting-company-name').value = data.name;
-      document.getElementById('setting-company-logo').value = data.logo_url || 'FMS';
+      document.getElementById('setting-company-logo').value = FielderBrand.defaultLogoLabel(data.logo_url);
       const addrEl = document.getElementById('setting-company-address');
       if (addrEl) addrEl.value = data.address || '';
       const phoneEl = document.getElementById('setting-company-phone');
@@ -2964,7 +2987,7 @@
           document.getElementById('header-company-name').innerText = name;
         }
         if (document.getElementById('header-company-logo')) {
-          document.getElementById('header-company-logo').innerText = logo || 'FMS';
+          FielderBrand.renderTenantLogo(document.getElementById('header-company-logo'), logo);
         }
         updateLogoPreview();
 
@@ -4852,11 +4875,11 @@
     // ⭐️ 로고 프리뷰 실시간 업데이트
     function updateLogoPreview() {
       const name = document.getElementById('setting-company-name')?.value || '센트럴타워 통합시설운영본부';
-      const logo = document.getElementById('setting-company-logo')?.value || 'FMS';
+      const logo = document.getElementById('setting-company-logo')?.value || 'Fielder';
       if (document.getElementById('preview-company-title')) document.getElementById('preview-company-title').innerText = name;
-      if (document.getElementById('preview-logo-badge')) document.getElementById('preview-logo-badge').innerText = logo;
+      FielderBrand.renderTenantLogo(document.getElementById('preview-logo-badge'), logo);
       if (document.getElementById('header-company-name')) document.getElementById('header-company-name').innerText = name;
-      if (document.getElementById('header-company-logo')) document.getElementById('header-company-logo').innerText = logo;
+      FielderBrand.renderTenantLogo(document.getElementById('header-company-logo'), logo);
     }
 
     // ==========================================
@@ -4894,6 +4917,9 @@
       }
 
       renderFilteredUsers();
+      if (document.getElementById('work-roster-panel')?.dataset.ready) {
+        WorkSchedule.refresh();
+      }
 
       // 작업지시 실무자 콤보박스 갱신
       const woWorkerSelect = document.getElementById('wo-select-worker');
@@ -4970,6 +4996,7 @@
           </td>
           <td class="px-3.5 py-2.5 text-[#6D6E6F] whitespace-nowrap font-mono">${esc(u.phone || '-')}</td>
           <td class="px-3.5 py-2.5 text-right whitespace-nowrap space-x-1 pr-4">
+            ${!isInactive ? '<button type="button" class="ws-user-open ws-button ws-button-small">근무표</button>' : ''}
             <button onclick="openSendAccessModal('${u.id}')" class="px-2 py-1 bg-[#EBF7FD] border border-[#13B5EA]/40 text-[#007EA8] hover:bg-[#DDF2FB] font-bold rounded text-xs shadow-2xs whitespace-nowrap">접속주소</button>
             <button onclick="editUser('${u.id}')" class="px-2 py-1 ${isSelected ? 'bg-[#0084B4] text-white font-bold' : 'bg-white border border-[#D5D3CF] hover:bg-[#F2F1EF] text-[#1E1F21] font-semibold'} rounded text-xs shadow-2xs whitespace-nowrap">${isSelected ? '수정중' : '수정'}</button>
             <button onclick="openPasswordResetModal('${u.id}', '${u.name.replace(/'/g, "\\'")}', '${u.email || ''}')" class="px-2 py-1 bg-amber-50 border border-amber-200 text-amber-800 hover:bg-amber-100 font-bold rounded text-xs shadow-2xs whitespace-nowrap">비번재설정</button>
@@ -4977,6 +5004,7 @@
             <button onclick="deleteUser('${u.id}')" class="px-2 py-1 text-[#F06A6A] hover:bg-red-50 rounded font-medium text-xs whitespace-nowrap">삭제</button>
           </td>
         `;
+        tr.querySelector('.ws-user-open')?.addEventListener('click', () => WorkSchedule.openEditor(u.id));
         tbody.appendChild(tr);
       });
     }
@@ -5068,7 +5096,7 @@
       if (!u) return;
 
       const tenant = getTenantParam() || 'central';
-      const compName = document.getElementById('header-company-name')?.innerText || 'Fieldon';
+      const compName = document.getElementById('header-company-name')?.innerText || 'Fielder';
       const loginIdText = u.email || '-';
       const phoneDigits = (u.phone || '').replace(/\D/g, '');
       const pwHint = u.must_change_password ? '발급된 임시 비밀번호 (첫 로그인 시 변경 필수)' : '설정된 개인 비밀번호';
@@ -5117,7 +5145,7 @@
       if (navigator.share) {
         try {
           await navigator.share({
-            title: 'Fieldon 현장 접속 안내',
+            title: 'Fielder 현장 접속 안내',
             text: msg,
             url: url
           });
@@ -5381,6 +5409,7 @@
         });
         sseSource.addEventListener('LOCATION_UPDATED', () => loadLocations());
         sseSource.addEventListener('USER_UPDATED', () => loadUsers());
+        sseSource.addEventListener('WORK_SCHEDULE_UPDATED', () => WorkSchedule.refresh());
 
         sseSource.onerror = () => {
           const badge = document.getElementById('sse-status-badge');
@@ -5819,8 +5848,9 @@
         <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #111827;">
           <div style="display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #002B41;padding-bottom:12px;margin-bottom:20px;">
             <div>
-              <div style="font-size:20px;font-weight:800;color:#002B41;">${compName} · 시설관리 운영 보고서</div>
-              <div style="font-size:12px;color:#64748B;margin-top:2px;">Fieldon 통합 관제 리포트</div>
+              <img src="${location.origin}/assets/brand/fieldon-horizontal-light.svg" alt="Fielder" style="height:28px;width:auto;margin-bottom:9px;display:block">
+              <div style="font-size:20px;font-weight:800;color:#082D48;">${window.escapeHtml(compName)} · 시설관리 운영 보고서</div>
+              <div style="font-size:12px;color:#64748B;margin-top:2px;">Fielder 통합 관제 리포트</div>
             </div>
             <div style="font-size:11px;color:#64748B;">출력일시: ${nowStr}</div>
           </div>
@@ -6347,6 +6377,24 @@
       dailyCalMonth += delta;
       if (dailyCalMonth < 0) { dailyCalMonth = 11; dailyCalYear--; }
       if (dailyCalMonth > 11) { dailyCalMonth = 0; dailyCalYear++; }
+      dailyCalSelectedDate = `${dailyCalYear}-${String(dailyCalMonth + 1).padStart(2, '0')}-01`;
+      renderDailyLogCalendar(lastFilteredInspectionLogs);
+      renderDailyCategoryAccordions(lastFilteredInspectionLogs, document.getElementById('chk-log-total-count'), currentInspectionLogs.length);
+    }
+
+    function showWorkScheduleCalendar(date) {
+      const target = /^\d{4}-\d{2}-\d{2}$/.test(date || '') ? date : new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10);
+      navTo('inspections');
+      dailyCalYear = Number(target.slice(0, 4));
+      dailyCalMonth = Number(target.slice(5, 7)) - 1;
+      dailyCalSelectedDate = target;
+      dailyCalShowAll = false;
+      updateAllDatesToggleBtn();
+      renderDailyLogCalendar(lastFilteredInspectionLogs);
+      renderDailyCategoryAccordions(lastFilteredInspectionLogs, document.getElementById('chk-log-total-count'), currentInspectionLogs.length);
+    }
+
+    function refreshWorkScheduleCalendar() {
       renderDailyLogCalendar(lastFilteredInspectionLogs);
     }
 
@@ -6425,11 +6473,12 @@
           : (isToday ? 'bg-[#F5FBFE]' : 'bg-white hover:bg-[#FAF9F8]');
 
         html += `
-          <button type="button" onclick="selectDailyLogDate('${dateStr}')" class="h-16 sm:h-20 p-1.5 text-left flex flex-col justify-between transition ${borderCls} ${cellBg}">
+          <button type="button" onclick="selectDailyLogDate('${dateStr}')" class="ws-calendar-cell h-16 sm:h-20 p-1.5 text-left flex flex-col justify-between transition ${borderCls} ${cellBg}">
             <div class="flex items-center justify-between w-full">
               <span class="text-xs font-bold ${isToday ? 'text-[#0084B4] underline' : numColor}">${dd}</span>
               ${isToday ? '<span class="text-[9px] font-bold text-[#0084B4]">오늘</span>' : ''}
             </div>
+            ${WorkSchedule.calendarBadge(dateStr)}
             <div class="w-full flex justify-end">
               ${cnt > 0
                 ? `<span class="inline-flex items-center justify-center min-w-[24px] px-1.5 py-0.5 rounded-full text-[11px] font-extrabold ${isSelected ? 'bg-[#0084B4] text-white' : 'bg-[#EBF7FD] text-[#007EA8] border border-[#13B5EA]/40'}">${cnt}</span>`
@@ -6440,6 +6489,8 @@
         `;
       }
       grid.innerHTML = html;
+      const calendarMonth = `${dailyCalYear}-${String(dailyCalMonth + 1).padStart(2, '0')}`;
+      WorkSchedule.renderCalendar(calendarMonth, dailyCalSelectedDate);
     }
 
     function toggleDailyCategoryAccordion(catName) {
